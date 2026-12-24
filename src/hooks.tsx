@@ -46,7 +46,19 @@ function isOperator(key: CalculatorKey): key is Operator {
   return key === '+' || key === '−' || key === '×' || key === '÷' || key === '^';
 }
 
-function formatNumber(value: number) {
+// Por debajo de este valor, toFixed(10) mostraría 0 aunque el resultado no sea cero.
+const SMALL_RESULT = 1e-6;
+// Restos de coma flotante en funciones trigonométricas (sin(180) = 1.2e-16).
+const TRIG_EPSILON = 1e-12;
+
+export function formatNumber(value: number) {
+  if (value === 0) {
+    return '0';
+  }
+  if (Math.abs(value) < SMALL_RESULT) {
+    // Diez cifras significativas en lugar de diez decimales: 1e-12 no se convierte en 0.
+    return String(Number(value.toPrecision(10)));
+  }
   return String(Number(value.toFixed(10)));
 }
 
@@ -122,6 +134,10 @@ function applyFunction(name: string, value: number, useDegrees: boolean): number
       break;
     default:
       return null;
+  }
+
+  if ((name === 'sin' || name === 'cos' || name === 'tan') && Math.abs(result) < TRIG_EPSILON) {
+    result = 0;
   }
 
   return Number.isFinite(result) ? result : null;
